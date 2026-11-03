@@ -74,7 +74,20 @@ interface MappingWithId extends MappingEntry {
 const TEAM_UNASSIGNED = "__unassigned__";
 
 const filterSelectClass =
-  "rounded-lg border border-gray-300 dark:border-gray-700 bg-transparent py-1.5 pl-2.5 pr-7 text-xs font-medium text-gray-700 dark:text-gray-300 focus:border-blue-400 focus:outline-none focus:ring-1 focus:ring-blue-400";
+  "max-w-[200px] truncate rounded-lg border border-gray-300 dark:border-gray-700 bg-transparent py-1.5 pl-2.5 pr-7 text-xs font-medium text-gray-700 dark:text-gray-300 focus:border-blue-400 focus:outline-none focus:ring-1 focus:ring-blue-400";
+
+// utm_campaign is whatever the link carried, so a mangled link can make it a
+// whole URL or a pasted query string. A native <select> and its popup size to
+// the longest option, so labels are clipped in the middle (keeps both ends
+// readable) while the option value stays the full string for filtering.
+const CAMPAIGN_LABEL_MAX = 48;
+function campaignLabel(value: string): string {
+  const flat = value.replace(/\s+/g, " ").trim();
+  if (flat.length <= CAMPAIGN_LABEL_MAX) return flat;
+  const head = Math.ceil((CAMPAIGN_LABEL_MAX - 1) * 0.6);
+  const tail = CAMPAIGN_LABEL_MAX - 1 - head;
+  return `${flat.slice(0, head)}…${flat.slice(-tail)}`;
+}
 
 export function MappingsView({ onBack, onMappingsChanged }: { onBack: () => void, onMappingsChanged?: () => void }) {
   const { canAccess } = useRole();
@@ -1154,7 +1167,7 @@ export function MappingsView({ onBack, onMappingsChanged }: { onBack: () => void
                             e.target.value = "";
                           }
                         }}
-                        className="appearance-none bg-gray-50 dark:bg-gray-800 border border-dashed border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-400 text-xs font-medium rounded-lg pl-3 pr-8 py-1 outline-none hover:border-indigo-400 dark:hover:border-indigo-500 cursor-pointer transition-colors"
+                        className="appearance-none max-w-[220px] truncate bg-gray-50 dark:bg-gray-800 border border-dashed border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-400 text-xs font-medium rounded-lg pl-3 pr-8 py-1 outline-none hover:border-indigo-400 dark:hover:border-indigo-500 cursor-pointer transition-colors"
                         defaultValue=""
                       >
                         <option value="" disabled>+ Add Page</option>
@@ -1204,7 +1217,7 @@ export function MappingsView({ onBack, onMappingsChanged }: { onBack: () => void
                               }
                               e.target.value = "";
                             }}
-                            className="flex-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-600 text-gray-700 dark:text-gray-300 text-xs font-medium rounded-md p-1.5 outline-none"
+                            className="flex-1 min-w-0 truncate bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-600 text-gray-700 dark:text-gray-300 text-xs font-medium rounded-md p-1.5 outline-none"
                             defaultValue=""
                           >
                             <option value="" disabled>Assign to...</option>
@@ -1364,15 +1377,17 @@ export default function WebTrafficPage() {
             ))}
           </div>
 
-          <div className="flex items-center gap-2 w-full sm:w-auto mt-2 sm:mt-0">
+          <div className="flex items-center gap-2 w-full sm:w-auto min-w-0 mt-2 sm:mt-0">
+            {/* Fixed width: a native select otherwise grows to its longest option. */}
             <select
               value={filters.selectedCampaign}
               onChange={(e) => filters.setSelectedCampaign(e.target.value)}
-              className="flex-1 sm:flex-none bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-900 dark:text-gray-200 text-xs font-medium rounded-lg focus:ring-blue-500 focus:border-blue-500 block p-1.5 px-3 min-w-[150px]"
+              title={filters.selectedCampaign || "All Campaigns"}
+              className="flex-1 min-w-0 sm:flex-none sm:w-[220px] truncate bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-900 dark:text-gray-200 text-xs font-medium rounded-lg focus:ring-blue-500 focus:border-blue-500 block p-1.5 px-3"
             >
               <option value="">All Campaigns</option>
-              {options.availableCampaigns.map((c: any) => (
-                <option key={c} value={c}>{c}</option>
+              {options.availableCampaigns.map((c: string) => (
+                <option key={c} value={c} title={c}>{campaignLabel(c)}</option>
               ))}
             </select>
 
