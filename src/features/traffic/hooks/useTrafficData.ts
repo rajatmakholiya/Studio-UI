@@ -8,6 +8,8 @@ import {
   processAggregatedData,
   fetchPageMappings,
   fetchTopPages,
+  // fetchRedditDirect,
+  fetchFacebookAds,
   triggerManualSync,
 } from "@/lib/api";
 import {
@@ -61,6 +63,19 @@ export function useTrafficData() {
     enabled: !!startDate && !!endDate,
   });
 
+  // Reddit direct-traffic estimate (direct sessions ÷ 200) is paused — the method didn't hold up. Re-enable here, in useTrafficData and in the 7 PM sync.
+  // const { data: redditDirect = null, isFetching: fetchingRedditDirect } = useQuery({
+  //   queryKey: ["redditDirect", startDate, endDate],
+  //   queryFn: () => fetchRedditDirect(startDate, endDate, 5000),
+  //   enabled: platform === "reddit" && !!startDate && !!endDate,
+  // });
+
+  const { data: facebookAds = null, isFetching: fetchingFacebookAds } = useQuery({
+    queryKey: ["facebookAds", startDate, endDate],
+    queryFn: () => fetchFacebookAds(startDate, endDate),
+    enabled: platform === "fb" && !!startDate && !!endDate,
+  });
+
   const { data: availableCampaigns = [], isFetching: fetchingCampaigns } = useQuery({
     queryKey: ["campaigns", utmSource, startDate, endDate],
     queryFn: () => fetchAvailableCampaigns(startDate, endDate, utmSource),
@@ -76,6 +91,8 @@ export function useTrafficData() {
       queryClient.invalidateQueries({ queryKey: ["headlines"] });
       queryClient.invalidateQueries({ queryKey: ["campaigns"] });
       queryClient.invalidateQueries({ queryKey: ["topPages"] });
+      // queryClient.invalidateQueries({ queryKey: ["redditDirect"] });
+      queryClient.invalidateQueries({ queryKey: ["facebookAds"] });
     },
     onError: () => {
       alert("Failed to sync BigQuery data. Check console for details.");
@@ -143,6 +160,10 @@ export function useTrafficData() {
     // Kept out of the shared `loading` flag on purpose — that flag drives a
     // full-page blocking overlay, and the landing-page table can load on its own.
     loadingPages: fetchingPages,
+    // redditDirect: platform === "reddit" ? redditDirect : null,
+    // loadingRedditDirect: fetchingRedditDirect,
+    facebookAds: platform === "fb" ? facebookAds : null,
+    loadingFacebookAds: fetchingFacebookAds,
     loading,
     filters: {
       platform, setPlatform, startDate, setStartDate, endDate, setEndDate,
@@ -158,6 +179,8 @@ export function useTrafficData() {
       queryClient.invalidateQueries({ queryKey: ["countryStats"] });
       queryClient.invalidateQueries({ queryKey: ["campaigns"] });
       queryClient.invalidateQueries({ queryKey: ["topPages"] });
+      // queryClient.invalidateQueries({ queryKey: ["redditDirect"] });
+      queryClient.invalidateQueries({ queryKey: ["facebookAds"] });
     },
     refreshMappings: () => {
       queryClient.invalidateQueries({ queryKey: ["mappings"] });

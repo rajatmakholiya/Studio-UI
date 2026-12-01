@@ -347,6 +347,77 @@ export async function fetchTopPages(
   }
 }
 
+export interface RedditDirectPageRow {
+  page_path: string;
+  days: number;
+  redditSessions: number;
+  directSessions: number;
+  directPageviews: number;
+  estimated: number;
+  section: string;
+  pageName: string | null;
+}
+
+export interface RedditDirectDay {
+  date: string;
+  pages: number;
+  redditSessions: number;
+  directSessions: number;
+  estimated: number;
+}
+
+export interface RedditDirectResult {
+  /** Direct sessions counted as one Reddit visit. */
+  ratio: number;
+  coverage: { from: string | null; through: string | null };
+  totals: { pages: number; redditSessions: number; directSessions: number; estimated: number };
+  daily: RedditDirectDay[];
+  pages: RedditDirectPageRow[];
+}
+
+/** Estimated Reddit traffic that GA4 recorded as (direct). Reddit tab only. */
+export async function fetchRedditDirect(
+  startDate: string,
+  endDate: string,
+  limit = 200,
+): Promise<RedditDirectResult | null> {
+  try {
+    const response = await apiClient.get(`${API_BASE_URL}/reddit-direct`, {
+      params: { startDate, endDate, limit },
+    });
+    return response.data;
+  } catch (error) {
+    console.error("Reddit Direct Error:", error);
+    return null;
+  }
+}
+
+export interface FacebookAdsResult {
+  sessions: number;
+  /** Session-attributed views from the landing-page table, which has them only from viewsFrom on. */
+  views: number;
+  viewsFrom: string | null;
+  daily: { date: string; sessions: number }[];
+  campaigns: { name: string; sessions: number }[];
+  pages: { page_path: string; sessions: number; pageviews: number }[];
+}
+
+/** Facebook paid ads, kept apart from organic Facebook. */
+export async function fetchFacebookAds(
+  startDate: string,
+  endDate: string,
+): Promise<FacebookAdsResult | null> {
+  try {
+    const response = await apiClient.get(`${API_BASE_URL}/facebook-ads`, {
+      params: { startDate, endDate },
+    });
+    return response.data;
+  } catch (error) {
+    console.error("Facebook Ads Error:", error);
+    return null;
+  }
+}
+
 export function processAggregatedData(
   rawData: AggregatedMetric[],
   platform: TrafficPlatformKey,

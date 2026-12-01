@@ -37,6 +37,9 @@ import { CountryStats } from "@/components/ui/CountryStats";
 import { TrafficChart } from "@/features/traffic/components/TrafficChart";
 import { TrafficTable } from "@/features/traffic/components/TrafficTable";
 import { TopPagesTable } from "@/features/traffic/components/TopPagesTable";
+// Reddit direct-traffic estimate (direct sessions ÷ 200) is paused — the method didn't hold up. Re-enable here, in useTrafficData and in the 7 PM sync.
+// import { RedditDirectSection, RedditTotalStrip } from "@/features/traffic/components/RedditDirectPanel";
+import { FacebookAdsSection, FacebookTotalStrip } from "@/features/traffic/components/FacebookAdsPanel";
 import { TrafficSummaryTable } from "@/features/traffic/components/TrafficSummaryTable";
 import { PathMappingsPanel } from "@/features/traffic/components/PathMappingsPanel";
 import { CompareView } from "@/features/traffic/components/CompareView";
@@ -1278,6 +1281,10 @@ export default function WebTrafficPage() {
     headlines,
     topPages,
     loadingPages,
+    // redditDirect,
+    // loadingRedditDirect,
+    facebookAds,
+    loadingFacebookAds,
     loading,
     filters,
     options,
@@ -1444,6 +1451,16 @@ export default function WebTrafficPage() {
           <StatCard title="Recurring" value={stats.recurring_users?.toLocaleString() || "0"} icon={UserCheck} colorClass="bg-purple-500" loading={loading} />
         </div>
 
+        {/* Reddit direct estimate paused — see the import note.
+        {filters.platform === "reddit" && (
+          <RedditTotalStrip ga4Sessions={stats.sessions} data={redditDirect} loading={loadingRedditDirect} />
+        )}
+        */}
+
+        {filters.platform === "fb" && (
+          <FacebookTotalStrip organicSessions={stats.sessions} ads={facebookAds} loading={loadingFacebookAds} />
+        )}
+
         <div className="flex flex-col lg:flex-row xl:grid xl:grid-cols-3 gap-4 items-stretch">
           <div className="w-full lg:w-2/3 xl:w-auto xl:col-span-2 min-h-[260px]">
             <TrafficChart data={data} dateHeaders={options.dateHeaders} stats={stats} />
@@ -1469,6 +1486,30 @@ export default function WebTrafficPage() {
             loading={loadingPages}
           />
         </div>
+
+        {filters.platform === "fb" && (
+          <div className="w-full">
+            <FacebookAdsSection
+              ads={facebookAds}
+              loading={loadingFacebookAds}
+              startDate={filters.startDate}
+              endDate={filters.endDate}
+            />
+          </div>
+        )}
+
+        {/* Reddit direct estimate paused — see the import note.
+        {filters.platform === "reddit" && (
+          <div className="w-full">
+            <RedditDirectSection
+              data={redditDirect}
+              loading={loadingRedditDirect}
+              startDate={filters.startDate}
+              endDate={filters.endDate}
+            />
+          </div>
+        )}
+        */}
 
         <div className="w-full pb-4">
           <TrafficSummaryTable
