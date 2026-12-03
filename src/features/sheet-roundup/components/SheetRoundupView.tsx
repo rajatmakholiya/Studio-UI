@@ -13,6 +13,8 @@ import {
   type RoundupSheet,
   type RoundupSheetCounts,
   type SheetRoundup,
+  type UnpublishedCounts,
+  type YahooUnpublished,
 } from "../types";
 import { nonYahooSource, yahooSource, type SourceSheet } from "../sources";
 
@@ -136,6 +138,116 @@ function SheetTable({
                 <td className="px-3 py-1.5">Total</td>
                 {SHEET_COLUMNS.map((c) => (
                   <td key={c.key} className="px-3 py-1.5 text-right tabular-nums">{fmtInt(totals[c.key])}</td>
+                ))}
+              </tr>
+            </tfoot>
+          )}
+        </table>
+      </div>
+    </div>
+  );
+}
+
+type UnpublishedRow = YahooUnpublished["divisions"][number];
+
+const UNPUBLISHED_COLUMNS: { key: keyof UnpublishedCounts; label: string; hint: string }[] = [
+  { key: "notVerified", label: "Not verified", hint: "No editorial verdict on the sheet yet (blank or Verifying)" },
+  { key: "verified", label: "Verified", hint: "Marked Verified, but no publish time was ever recorded" },
+  { key: "onHold", label: "On hold", hint: "Marked On Hold" },
+  { key: "scrapped", label: "Scrapped", hint: "Marked Scrapped" },
+  { key: "total", label: "Total", hint: "Every article with a submission time and no publish time" },
+];
+
+function YahooUnpublishedTable({ data }: { data: YahooUnpublished }) {
+  const getValue = useCallback((r: UnpublishedRow, key: string) => (key === "division" ? r.division : r[key as keyof UnpublishedCounts]), []);
+  const { sorted, sortKey, sortDir, handleSort } = useTableSort(data.divisions, getValue);
+  const columns: CsvColumn<UnpublishedRow>[] = [
+    { header: "Division", value: (r) => r.division },
+    ...UNPUBLISHED_COLUMNS.map((c) => ({ header: c.label, value: (r: UnpublishedRow) => r[c.key] })),
+  ];
+  const asOf = new Date(data.asOf).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+
+  return (
+    <div className={card}>
+      <div className="mb-3 flex items-start justify-between gap-3">
+        <div>
+          <h2 className="text-sm font-semibold text-gray-900 dark:text-white">
+            Submitted, not published · {data.thresholdMinutes}+ min
+          </h2>
+          <p className="text-[11px] text-gray-400 dark:text-gray-500">
+            Yahoo sheet articles submitted in the period that have a submission time but no publish time, {data.thresholdMinutes} minutes
+            or more after submission. Checked at {asOf}; the sheet reaches the dashboard up to about 15 minutes late. BB News is left out, as
+            its sheet stopped recording live times.
+          </p>
+        </div>
+        <ExportCsvButton rows={sorted} columns={columns} filename="sheet-roundup-yahoo-unpublished" />
+      </div>
+      <div className="overflow-x-auto">
+        <table className="w-full text-xs">
+          <thead className="text-gray-400 dark:text-gray-500">
+            <tr className="border-b border-gray-100 dark:border-gray-800">
+              <SortableTh label="Division" colKey="division" sortKey={sortKey} sortDir={sortDir} onSort={handleSort} />
+              {UNPUBLISHED_COLUMNS.map((c) => (
+                <SortableTh
+                  key={c.key}
+                  label={<span title={c.hint}>{c.label}</span>}
+                  colKey={c.key}
+                  align="right"
+                  sortKey={sortKey}
+                  sortDir={sortDir}
+                  onSort={handleSort}
+                />
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {sorted.map((r) => {
+              const src = r.total ? yahooSource(r.division) : null;
+              return (
+                <tr key={r.division} className="border-b border-gray-50 last:border-0 dark:border-gray-800/50">
+                  <td className="px-3 py-1.5 font-medium text-gray-900 dark:text-white">{r.division}</td>
+                  {UNPUBLISHED_COLUMNS.map((c) => (
+                    <td
+                      key={c.key}
+                      className={`px-3 py-1.5 text-right tabular-nums ${
+                        !r[c.key]
+                          ? "text-gray-300 dark:text-gray-600"
+                          : c.key === "total"
+                            ? "font-medium text-amber-600 dark:text-amber-400"
+                            : "text-gray-700 dark:text-gray-300"
+                      }`}
+                    >
+                      {c.key === "total" && src ? (
+                        <a
+                          href={src.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="group inline-flex items-center gap-1 hover:underline"
+                          title={`Open the ${src.name} source sheet`}
+                        >
+                          <ExternalLink size={11} className="opacity-50 group-hover:opacity-100" />
+                          {fmtInt(r[c.key])}
+                        </a>
+                      ) : (
+                        fmtInt(r[c.key])
+                      )}
+                    </td>
+                  ))}
+                </tr>
+              );
+            })}
+            {sorted.length === 0 && (
+              <tr>
+                <td colSpan={UNPUBLISHED_COLUMNS.length + 1} className="px-3 py-8 text-center text-gray-400">No Yahoo divisions synced yet</td>
+              </tr>
+            )}
+          </tbody>
+          {sorted.length > 0 && (
+            <tfoot>
+              <tr className="border-t border-gray-200 font-semibold text-gray-900 dark:border-gray-700 dark:text-white">
+                <td className="px-3 py-1.5">Total</td>
+                {UNPUBLISHED_COLUMNS.map((c) => (
+                  <td key={c.key} className="px-3 py-1.5 text-right tabular-nums">{fmtInt(data.totals[c.key])}</td>
                 ))}
               </tr>
             </tfoot>
@@ -272,16 +384,19 @@ export default function SheetRoundupView({ data }: { data: SheetRoundup }) {
         <MeasureCard label="Published" hint="By each sheet's publication date" data={data} measure="published" />
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-2">
-        <SheetTable
-          title="Yahoo"
-          subtitle="The Yahoo sheet by the division on each row, and the BB News sheet"
-          sheetLabel="Division"
-          csv="yahoo"
-          rows={data.yahoo.sheets}
-          totals={data.yahoo.totals}
-          source={yahooSource}
-        />
+      <div className="grid items-start gap-4 xl:grid-cols-2">
+        <div className="space-y-4">
+          <SheetTable
+            title="Yahoo"
+            subtitle="The Yahoo sheet by the division on each row, and the BB News sheet"
+            sheetLabel="Division"
+            csv="yahoo"
+            rows={data.yahoo.sheets}
+            totals={data.yahoo.totals}
+            source={yahooSource}
+          />
+          {data.yahooUnpublished && <YahooUnpublishedTable data={data.yahooUnpublished} />}
+        </div>
         <SheetTable
           title="Non-Yahoo"
           subtitle="One row per Critical Flow sheet"

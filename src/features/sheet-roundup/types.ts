@@ -45,6 +45,27 @@ export interface SheetRoundup {
      */
     bbNews?: { readAt: string | null; error: string | null };
   };
+  /** Absent from an API older than this table. */
+  yahooUnpublished?: YahooUnpublished;
+}
+
+/**
+ * Yahoo-sheet articles submitted in the period with a submission time and no
+ * publish time, once `thresholdMinutes` have passed, by status on the sheet.
+ */
+export interface UnpublishedCounts {
+  notVerified: number;
+  verified: number;
+  onHold: number;
+  scrapped: number;
+  total: number;
+}
+
+export interface YahooUnpublished {
+  thresholdMinutes: number;
+  asOf: string;
+  totals: UnpublishedCounts;
+  divisions: ({ division: string } & UnpublishedCounts)[];
 }
 
 export const MEASURES: { key: keyof RoundupCounts; label: string }[] = [
