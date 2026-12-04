@@ -640,6 +640,14 @@ export async function batchUpdateRevenueMappingTeam(
   return response.data;
 }
 
+/** Apply a previewed CSV import; all-or-nothing on the server. */
+export async function bulkUpdateRevenueMappingTeams(
+  updates: { id: number; team: string | null }[],
+): Promise<RevenueMappingRow[]> {
+  const response = await apiClient.patch(`${REVENUE_URL}/mappings/bulk`, { updates });
+  return response.data;
+}
+
 // ---- Page directory (click-through links) ----
 
 /**
@@ -769,6 +777,14 @@ export async function batchUpdateReportSportsMappingSport(
   sport: string | null,
 ): Promise<ReportSportsMappingRow[]> {
   const response = await apiClient.patch(`${REPORT_SPORTS_MAPPINGS_URL}/batch/sport`, { ids, sport });
+  return response.data;
+}
+
+/** Apply a previewed CSV import; all-or-nothing on the server. */
+export async function bulkUpdateReportSportsMappings(
+  updates: { id: number; sport: string | null }[],
+): Promise<ReportSportsMappingRow[]> {
+  const response = await apiClient.patch(`${REPORT_SPORTS_MAPPINGS_URL}/bulk`, { updates });
   return response.data;
 }
 

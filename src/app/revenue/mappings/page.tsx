@@ -7,10 +7,12 @@ import {
   updateRevenueMapping,
   updateRevenueMappingUrl,
   batchUpdateRevenueMappingTeam,
+  bulkUpdateRevenueMappingTeams,
   RevenueMappingRow,
 } from "@/lib/api";
 import { usePageLinks } from "@/lib/page-links";
 import { PageUrlCell } from "@/components/ui/PageUrlCell";
+import { BulkMappingImport } from "@/components/ui/BulkMappingImport";
 import { ArrowLeft, Plus, X, Tag, Users, ChevronDown, Search, Download } from "lucide-react";
 import Link from "next/link";
 import { downloadRowsCsv } from "@/lib/tableCsv";
@@ -109,10 +111,10 @@ export default function RevenueMappingsPage() {
     mutation.mutate({ id: mappingId, team });
   };
 
-  const handleDownloadCsv = () => {
+  const downloadCsv = (rows: RevenueMappingRow[]) => {
     downloadRowsCsv(
       ["pageId", "pageName", "team", "pageUrl"],
-      filteredMappings.map((m) => [
+      rows.map((m) => [
         m.pageId,
         m.pageName,
         m.team ?? "",
@@ -120,6 +122,25 @@ export default function RevenueMappingsPage() {
       ]),
       "revenue-page-mappings",
     );
+  };
+
+  const bulkItems = useMemo(
+    () =>
+      mappings.map((m) => ({
+        id: m.id,
+        externalId: m.pageId,
+        pageName: m.pageName,
+        label: m.team && m.team !== "Unassigned" ? m.team : null,
+      })),
+    [mappings],
+  );
+
+  const applyBulkTeams = async (updates: { id: number; label: string | null }[]) => {
+    const updated = await bulkUpdateRevenueMappingTeams(
+      updates.map((u) => ({ id: u.id, team: u.label })),
+    );
+    queryClient.setQueryData(["revenue-mappings"], updated);
+    queryClient.invalidateQueries({ queryKey: ["revenue-metrics"] });
   };
 
   return (
@@ -242,7 +263,7 @@ export default function RevenueMappingsPage() {
               />
             </div>
             <button
-              onClick={handleDownloadCsv}
+              onClick={() => downloadCsv(filteredMappings)}
               disabled={filteredMappings.length === 0}
               title="Download as CSV"
               className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700 transition-colors"
@@ -250,6 +271,16 @@ export default function RevenueMappingsPage() {
               <Download size={14} />
               CSV
             </button>
+            <BulkMappingImport
+              labelName="Team"
+              labelColumn="team"
+              idColumn="pageId"
+              items={bulkItems}
+              knownLabels={allTeams}
+              linkSameName
+              onDownloadTemplate={() => downloadCsv(mappings)}
+              onApply={applyBulkTeams}
+            />
           </div>
         </div>
 

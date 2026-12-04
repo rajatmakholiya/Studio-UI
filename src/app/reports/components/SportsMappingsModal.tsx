@@ -6,8 +6,10 @@ import {
   ReportSportsMappingRow,
   updateReportSportsMapping,
   batchUpdateReportSportsMappingSport,
+  bulkUpdateReportSportsMappings,
 } from "@/lib/api";
 import { downloadRowsCsv } from "@/lib/tableCsv";
+import { BulkMappingImport } from "@/components/ui/BulkMappingImport";
 
 /* ─── Sport Dropdown ─── */
 function SportDropdown({
@@ -134,12 +136,30 @@ export default function SportsMappingsModal({
     setLocalSports((prev) => prev.filter((s) => s !== sportName));
   };
 
-  const handleDownloadCsv = () => {
+  const downloadCsv = (rows: ReportSportsMappingRow[]) => {
     downloadRowsCsv(
-      ["pageName", "sport"],
-      filteredMappings.map((m) => [m.pageName, m.sport ?? ""]),
+      ["profileId", "pageName", "sport"],
+      rows.map((m) => [m.profileId, m.pageName, m.sport ?? ""]),
       "reports-sports-mappings",
     );
+  };
+
+  const bulkItems = useMemo(
+    () =>
+      mappings.map((m) => ({
+        id: m.id,
+        externalId: m.profileId,
+        pageName: m.pageName,
+        label: m.sport || null,
+      })),
+    [mappings],
+  );
+
+  const applyBulkSports = async (updates: { id: number; label: string | null }[]) => {
+    await bulkUpdateReportSportsMappings(
+      updates.map((u) => ({ id: u.id, sport: u.label })),
+    );
+    onMutate();
   };
 
   const assignSport = async (mappingId: number, sport: string | null) => {
@@ -324,7 +344,7 @@ export default function SportsMappingsModal({
                   />
                 </div>
                 <button
-                  onClick={handleDownloadCsv}
+                  onClick={() => downloadCsv(filteredMappings)}
                   disabled={filteredMappings.length === 0}
                   title="Download as CSV"
                   className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700 transition-colors"
@@ -332,6 +352,15 @@ export default function SportsMappingsModal({
                   <Download size={14} />
                   CSV
                 </button>
+                <BulkMappingImport
+                  labelName="Sport"
+                  labelColumn="sport"
+                  idColumn="profileId"
+                  items={bulkItems}
+                  knownLabels={allSports}
+                  onDownloadTemplate={() => downloadCsv(mappings)}
+                  onApply={applyBulkSports}
+                />
               </div>
             </div>
             <div className="overflow-x-auto">
