@@ -19,7 +19,7 @@ import {
   syncReportSportsMappings,
   ReportSportsMappingRow,
 } from "@/lib/api";
-import SportsMappingsModal from "./SportsMappingsModal";
+import SportsMappingsModal, { SportsBulkImport } from "./SportsMappingsModal";
 import { usePageLinks, toPageLinkPlatform } from "@/lib/page-links";
 import { PageNameLink } from "@/components/ui/PageNameLink";
 import { useRole } from "@/hooks/useRole";
@@ -599,7 +599,7 @@ export default function PageMetricsTable({
   return (
     <>
       <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 shadow-sm overflow-hidden">
-        <div className="p-6 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between">
+        <div className="p-6 border-b border-gray-100 dark:border-gray-800 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="p-2 bg-indigo-50 dark:bg-indigo-900/20 rounded-lg">
               <Table2 className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
@@ -616,14 +616,23 @@ export default function PageMetricsTable({
           <div className="flex items-center gap-2">
             <button
               onClick={() => setShowMappingsModal(true)}
-              className="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700 transition-colors"
+              className="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700 transition-colors whitespace-nowrap"
             >
               <Settings2 size={16} />
               Mappings
             </button>
+            <SportsBulkImport
+              mappings={mappings}
+              size="md"
+              onMutate={() =>
+                queryClient.invalidateQueries({
+                  queryKey: ["report-sports-mappings"],
+                })
+              }
+            />
             <button
               onClick={exportCSV}
-              className="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700 transition-colors"
+              className="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700 transition-colors whitespace-nowrap"
             >
               <Download size={16} />
               Export CSV

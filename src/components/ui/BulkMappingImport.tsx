@@ -31,6 +31,8 @@ interface BulkMappingImportProps {
   linkSameName?: boolean;
   onDownloadTemplate: () => void;
   onApply: (updates: { id: number; label: string | null }[]) => Promise<unknown>;
+  /** "md" matches the page-level toolbar buttons; "sm" the table-header ones. */
+  size?: "sm" | "md";
 }
 
 type Step =
@@ -40,8 +42,12 @@ type Step =
 
 const MAX_FILE_BYTES = 2 * 1024 * 1024;
 
-export function BulkMappingImport(props: BulkMappingImportProps) {
+export function BulkMappingImport({ size = "sm", ...props }: BulkMappingImportProps) {
   const [open, setOpen] = useState(false);
+  const sizing =
+    size === "md"
+      ? "gap-2 px-3 py-2 text-sm text-gray-700"
+      : "gap-1.5 px-2.5 py-1.5 text-xs text-gray-600";
 
   return (
     <>
@@ -49,9 +55,9 @@ export function BulkMappingImport(props: BulkMappingImportProps) {
         onClick={() => setOpen(true)}
         disabled={props.items.length === 0}
         title={`Assign ${props.labelName.toLowerCase()}s to many pages from a CSV`}
-        className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700 transition-colors whitespace-nowrap"
+        className={`inline-flex items-center rounded-lg border border-gray-300 bg-white font-medium hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700 transition-colors whitespace-nowrap ${sizing}`}
       >
-        <Upload size={14} />
+        <Upload size={size === "md" ? 16 : 14} />
         Bulk import
       </button>
       {open && <BulkMappingDialog {...props} onClose={() => setOpen(false)} />}
